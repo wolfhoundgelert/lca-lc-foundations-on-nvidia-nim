@@ -308,7 +308,7 @@ def _is_unfilled(value: str | None) -> bool:
 def _model_required_keys() -> set[str]:
     """Select credentials for the active local chat setup."""
     if not _gateway_enabled():
-        return {"OPENAI_API_KEY"}
+        return {"NVIDIA_API_KEY"}
     override = os.getenv("LANGSMITH_GATEWAY_API_KEY")
     return {"LANGSMITH_GATEWAY_API_KEY" if override else "LANGSMITH_API_KEY"}
 
@@ -328,12 +328,12 @@ def _check_model_environment() -> list[str]:
                 valid = False
             if not valid:
                 issues.append("LANGSMITH_GATEWAY must be true or a gateway base URL (or false, 0, no to disable)")
-        for key in ("OPENAI_API_BASE", "OPENAI_BASE_URL", "ANTHROPIC_API_URL", "ANTHROPIC_BASE_URL"):
+        for key in ("OPENAI_API_BASE", "OPENAI_BASE_URL", "ANTHROPIC_API_URL", "ANTHROPIC_BASE_URL", "NVIDIA_BASE_URL"):
             if os.getenv(key):
                 issues.append(f"{key} overrides automatic gateway routing; unset it to use LANGSMITH_GATEWAY")
         print("Chat mode: LangSmith LLM Gateway (no local provider key needed for supported chat models)")
     else:
-        print("Chat mode: direct provider (default)")
+        print("Chat mode: direct provider (NVIDIA NIM)")
     return issues
 
 
@@ -357,7 +357,7 @@ def doublecheck_env(file_path: str):
         if key in required and _is_unfilled(current):
             issues.append(f"{key} is required but missing, empty, or a placeholder")
     if _gateway_enabled():
-        print("Bonus RAG only: OpenAIEmbeddings still needs a direct OPENAI_API_KEY; LANGSMITH_GATEWAY routes chat models, not embeddings.")
+        print("Bonus RAG only: NVIDIAEmbeddings still needs NVIDIA_API_KEY; LANGSMITH_GATEWAY routes chat models, not embeddings.")
     if issues:
         print("\nIssues found:")
         for issue in issues:

@@ -33,14 +33,14 @@ Make a copy of example.env
 cp example.env .env
 ```
 
-Choose one chat setup in `.env` or your shell. Direct provider access is the default:
+Choose one chat setup in `.env` or your shell. Direct provider access is the default; this course uses NVIDIA NIM models through `NVIDIA_API_KEY`:
 
 ```bash
-OPENAI_API_KEY=your_openai_api_key_here
+NVIDIA_API_KEY=nvapi-your_key_here
 TAVILY_API_KEY=your_tavily_api_key_here
 ```
 
-For [LangSmith LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access), your workspace administrator must configure the provider secrets and grant access to the models used in the lessons. You do not need local OpenAI, Anthropic, or Google keys for supported chat models:
+For [LangSmith LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway-direct-model-access), your workspace administrator must configure the provider secrets and grant access to the models used in the lessons. You do not need a local NVIDIA key for supported chat models in gateway mode:
 
 ```bash
 LANGSMITH_GATEWAY=true
@@ -54,22 +54,25 @@ For another region, set `LANGSMITH_GATEWAY` to your gateway base URL, such as `h
 
 Unset `LANGSMITH_GATEWAY`, or set it to `false`, `0`, `no`, or an empty value, to use direct provider access. Export shell variables when using a shell instead of `.env`. The notebooks use `load_dotenv()` without overriding exported variables; restart the notebook kernel after changing settings.
 
-The optional Anthropic and Gemini examples in Module 1 need their corresponding provider key in direct mode, or provider access configured in the gateway workspace in gateway mode. The Gemini example uses the Gemini Developer API, not Vertex AI. Web search still requires `TAVILY_API_KEY` in both modes.
+The provider-comparison examples in Modules 1 and 3 use two NVIDIA models (`nvidia/nemotron-3.5-super-vl-120b-a12b` and `nvidia/nemotron-3-nano-30b-a3b`), so a single `NVIDIA_API_KEY` covers every demo. Web search still requires `TAVILY_API_KEY` in both modes.
 
-**Bonus RAG only:** `notebooks/module-2/bonus_rag.ipynb` uses `OpenAIEmbeddings`, which does not use `LANGSMITH_GATEWAY`. That lesson still needs a direct `OPENAI_API_KEY`; gateway-only chat setup is sufficient for the other chat examples.
+**Bonus RAG only:** `notebooks/module-2/bonus_rag.ipynb` uses `NVIDIAEmbeddings`, which does not use `LANGSMITH_GATEWAY`. That lesson needs `NVIDIA_API_KEY` even if you route chat through the gateway.
 
-After installing the dependencies below, check chat routing without local provider keys by leaving `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, and `GEMINI_API_KEY` unset and running:
+After installing the dependencies below, check the NVIDIA chat setup with:
 
 ```python
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
 
 load_dotenv()
-model = init_chat_model("openai:gpt-5-nano")
-print(model.invoke("Reply with: gateway chat works").content)
+model = init_chat_model(
+    "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
+    model_kwargs={"chat_template_kwargs": {"enable_thinking": False}},
+)
+print(model.invoke("Reply with: NVIDIA chat works").content)
 ```
 
-A reply confirms an authenticated model call. `env_utils.py` checks configuration presence, not whether a key is valid or a model is authorized. If the request fails with an authentication or access error, verify the gateway region, workspace API key, provider secret, and model permissions. Use `uv sync` or `pip install -r requirements.txt` to install the gateway-compatible integration versions declared by this repository.
+A reply confirms an authenticated model call. `env_utils.py` checks configuration presence, not whether a key is valid or a model is authorized. Use `uv sync` or `pip install -r requirements.txt` to install the integration versions declared by this repository.
 
 Make a virtual environment and install dependencies. [More info](#python-virtual-environments)
 
@@ -279,25 +282,27 @@ pip install -r requirements.txt
 
 ### Model Providers
 
-If you don't have an OpenAI API key, you can sign up [here](https://openai.com/index/openai-api/). The course primarily uses gpt-5-nano which is very inexpensive.  If desired, you may also obtain additional API keys for [Anthropic](https://console.anthropic.com) or [Google](https://ai.google.dev/gemini-api/docs/quickstart).
+This course now runs entirely on NVIDIA NIM models. Create a free account on the [NVIDIA API Catalog](https://build.nvidia.com/), generate an API key, and set it as `NVIDIA_API_KEY` in `.env`.
 
-This course has been created using particular models and model providers.  You can use other providers, but you will need to update the API keys in the .env file and make some necessary code changes. LangChain supports many chat model providers. [More Info](https://docs.langchain.com/oss/python/integrations/providers/all_providers).
+- Chat demo / agents: `nvidia/nemotron-3.5-super-vl-120b-a12b` (replaces `gpt-5-nano`), with `chat_template_kwargs={"enable_thinking": False}` so the fast, non-reasoning behavior of the original setup is preserved.
+- Provider-comparison demos (Module 1 and Module 3): `nvidia/nemotron-3-nano-30b-a3b` plays the small/fast model, while Super VL with thinking enabled plays the larger reasoning model. The provider-native-class example uses `ChatNVIDIA` directly.
+- Embeddings: `NVIDIAEmbeddings(model="NV-Embed-QA")` in the bonus RAG lesson.
+- Audio demo: `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` through a small `BaseChatModel` wrapper, because `ChatNVIDIA` does not forward audio content blocks yet.
 
-For OpenAI models that require the Responses API, such as `gpt-5.6-luna`, initialize the model explicitly and pass it to `create_agent`:
+You can use other providers, but you will need to update the keys in `.env` and the model strings in the notebooks. LangChain supports many chat model providers. [More Info](https://docs.langchain.com/oss/python/integrations/providers/all_providers).
+
+Thinking is controlled at model construction, so it must be passed as a model object to `create_agent`:
 
 ```python
 from langchain.chat_models import init_chat_model
 from langchain.agents import create_agent
 
 model = init_chat_model(
-    "gpt-5.6-luna",
-    model_provider="openai",
-    use_responses_api=True,
+    "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
+    model_kwargs={"chat_template_kwargs": {"enable_thinking": False}},
 )
 agent = create_agent(model=model)
 ```
-
-The introductory OpenAI model examples also select the Responses API explicitly. The course keeps `gpt-5-nano` as its default; model availability depends on your OpenAI account. The `gpt-audio` example uses Chat Completions instead.
 
 Tavily is a search provider that returns search results in an LLM-friendly way. They have a generous free tier. [Tavily](https://tavily.com)
 

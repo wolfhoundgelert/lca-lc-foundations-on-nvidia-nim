@@ -36,10 +36,10 @@ class EnvironmentTests(unittest.TestCase):
                 else:
                     os.environ["LANGSMITH_GATEWAY"] = flag
                 os.environ["LANGSMITH_GATEWAY_API_KEY"] = "gateway-test-key"
-                self.assertIn("OPENAI_API_KEY is required", self.check_output())
-                os.environ["OPENAI_API_KEY"] = "direct-test-key"
+                self.assertIn("NVIDIA_API_KEY is required", self.check_output())
+                os.environ["NVIDIA_API_KEY"] = "nvapi-direct-test-key"
                 self.assertNotIn("Issues found:", self.check_output())
-                del os.environ["OPENAI_API_KEY"]
+                del os.environ["NVIDIA_API_KEY"]
 
     def test_gateway_fallback_and_override_without_provider_keys(self):
         os.environ.update(LANGSMITH_GATEWAY="true", LANGSMITH_API_KEY="tracing-test-key")
@@ -53,7 +53,7 @@ class EnvironmentTests(unittest.TestCase):
     def test_missing_empty_and_placeholder_credentials(self):
         for gateway in (False, True):
             os.environ["LANGSMITH_GATEWAY"] = str(gateway).lower()
-            key = "LANGSMITH_API_KEY" if gateway else "OPENAI_API_KEY"
+            key = "LANGSMITH_API_KEY" if gateway else "NVIDIA_API_KEY"
             for value in (None, "", " ", "your-key", "your_key_here", "****", "lsv2_..."):
                 with self.subTest(gateway=gateway, value=value):
                     if value is None:
@@ -120,17 +120,24 @@ class EnvironmentTests(unittest.TestCase):
                 self.assertIsNone(model.openai_api_base)
 
     def test_tools_still_required_and_embeddings_advisory_is_scoped(self):
-        from langchain_openai import OpenAIEmbeddings
-        from openai import OpenAIError
-
         os.environ.update(LANGSMITH_GATEWAY="true", LANGSMITH_API_KEY="gateway-test-key")
         output = self.check_output()
         self.assertNotIn("Issues found:", output)
         self.assertIn("Bonus RAG only", output)
-        with self.assertRaises(OpenAIError):
-            OpenAIEmbeddings(model="text-embedding-3-large")
+        self.assertIn("NVIDIAEmbeddings", output)
         del os.environ["TAVILY_API_KEY"]
         self.assertIn("TAVILY_API_KEY is required", self.check_output())
+
+    def test_nvidia_chat_model_accepts_thinking_disabled(self):
+        from langchain_nvidia_ai_endpoints import ChatNVIDIA
+
+        model = ChatNVIDIA(
+            model="nvidia/nemotron-3.5-super-vl-120b-a12b",
+            model_kwargs={"chat_template_kwargs": {"enable_thinking": False}},
+            api_key="nvapi-test-key",
+        )
+        self.assertEqual(model.model, "nvidia/nemotron-3.5-super-vl-120b-a12b")
+        self.assertEqual(model.model_kwargs["chat_template_kwargs"], {"enable_thinking": False})
 
     def test_optional_chat_integrations_resolve_gateway_without_provider_keys(self):
         from langchain_anthropic import ChatAnthropic
