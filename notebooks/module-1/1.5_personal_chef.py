@@ -25,10 +25,19 @@ Return recipe suggestions and eventually the recipe instructions to the user, if
 
 """
 
+from langchain.chat_models import init_chat_model
 from langchain.agents import create_agent
 
+# Default model for the lessons (replaces gpt-5-nano). Thinking is disabled to
+# preserve the fast, non-reasoning behaviour of the original setup.
+CHAT_MODEL = init_chat_model(
+    "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
+    model_kwargs={"chat_template_kwargs": {"enable_thinking": False}},
+    max_completion_tokens=2048,
+)
+
 agent = create_agent(
-    model="gpt-5-nano",
+    model=CHAT_MODEL,
     tools=[web_search],
     system_prompt=system_prompt
 )

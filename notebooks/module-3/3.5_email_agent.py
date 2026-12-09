@@ -1,6 +1,7 @@
 from dotenv import load_dotenv
 from dataclasses import dataclass
 from langchain.agents import AgentState, create_agent
+from langchain.chat_models import init_chat_model
 from langchain.tools import tool, ToolRuntime
 from langgraph.types import Command
 from langchain.messages import ToolMessage
@@ -92,8 +93,16 @@ def dynamic_prompt_func(request: ModelRequest) -> str:
         return unauthenticated_prompt
 
 
+# Default model for the lessons (replaces gpt-5-nano). Thinking is disabled to
+# preserve the fast, non-reasoning behaviour of the original setup.
+CHAT_MODEL = init_chat_model(
+    "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
+    model_kwargs={"chat_template_kwargs": {"enable_thinking": False}},
+    max_completion_tokens=2048,
+)
+
 agent = create_agent(
-        "gpt-5-nano",
+        CHAT_MODEL,
         tools=[authenticate, check_inbox, send_email],
         state_schema=AuthenticatedState,
         context_schema=EmailContext,
