@@ -54,7 +54,7 @@ For another region, set `LANGSMITH_GATEWAY` to your gateway base URL, such as `h
 
 Unset `LANGSMITH_GATEWAY`, or set it to `false`, `0`, `no`, or an empty value, to use direct provider access. Export shell variables when using a shell instead of `.env`. The notebooks use `load_dotenv()` without overriding exported variables; restart the notebook kernel after changing settings.
 
-The provider-comparison examples in Modules 1 and 3 use two NVIDIA models (`nvidia/nemotron-3.5-super-vl-120b-a12b` and `nvidia/nemotron-3-nano-30b-a3b`), so a single `NVIDIA_API_KEY` covers every demo. Web search still requires `TAVILY_API_KEY` in both modes.
+The provider-comparison examples in Modules 1 and 3 use two NVIDIA models (`nvidia/nemotron-3.5-super-vl-120b-a12b` and `nvidia/nemotron-3.5-lightning-30b-a3b`), so a single `NVIDIA_API_KEY` covers every demo. Web search still requires `TAVILY_API_KEY` in both modes.
 
 **Bonus RAG only:** `notebooks/module-2/bonus_rag.ipynb` uses `NVIDIAEmbeddings`, which does not use `LANGSMITH_GATEWAY`. That lesson needs `NVIDIA_API_KEY` even if you route chat through the gateway.
 
@@ -285,8 +285,8 @@ pip install -r requirements.txt
 This course now runs entirely on NVIDIA NIM models. Create a free account on the [NVIDIA API Catalog](https://build.nvidia.com/), generate an API key, and set it as `NVIDIA_API_KEY` in `.env`.
 
 - Chat demo / agents: `nvidia/nemotron-3.5-super-vl-120b-a12b` (replaces `gpt-5-nano`), with `chat_template_kwargs={"enable_thinking": False}` so the fast, non-reasoning behavior of the original setup is preserved.
-- Provider-comparison demos (Module 1 and Module 3): `nvidia/nemotron-3-nano-30b-a3b` plays the small/fast model, while Super VL with thinking enabled plays the larger reasoning model. The provider-native-class example uses `ChatNVIDIA` directly.
-- Embeddings: `NVIDIAEmbeddings(model="NV-Embed-QA")` in the bonus RAG lesson.
+- Provider-comparison demos (Module 1 and Module 3): `nvidia/nemotron-3.5-lightning-30b-a3b` plays the small/fast model, while Super VL with thinking enabled plays the larger reasoning model. The provider-native-class example uses `ChatNVIDIA` directly.
+- Embeddings: `NVIDIAEmbeddings(model="nvidia/nemotron-3.5-embed-8b")` in the bonus RAG lesson.
 - Audio demo: `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` through a small `BaseChatModel` wrapper, because `ChatNVIDIA` does not forward audio content blocks yet.
 
 You can use other providers, but you will need to update the keys in `.env` and the model strings in the notebooks. LangChain supports many chat model providers. [More Info](https://docs.langchain.com/oss/python/integrations/providers/all_providers).
